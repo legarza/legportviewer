@@ -1,0 +1,32 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LEGPortViewer.UI.ViewModels"
+        x:Class="LEGPortViewer.UI.Views.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title="About &amp; Third-Party Licenses - LEGPortViewer"
+        Width="780" Height="620" MinWidth="520" MinHeight="400"
+        WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,*" Margin="18" RowSpacing="14">
+        <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Image Source="{StaticResource BrandIcon}" Width="36" Height="36" />
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding VersionText}" Classes="muted" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Foreground="{StaticResource Text}" />
+        </StackPanel>
+        <TabControl Grid.Row="1">
+            <TabItem Header="Third-Party Notices">
+                <TextBox Text="{Binding ThirdPartyNotices, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         FontFamily="Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+            </TabItem>
+            <TabItem Header="Apache License 2.0">
+                <TextBox Text="{Binding LicenseText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         FontFamily="Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

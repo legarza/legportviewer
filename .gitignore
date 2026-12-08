@@ -55,3 +55,30 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+## Project-specific
+# IDE / local tooling
+.idea/
+.vs/
+.vscode/
+.claude/settings.local.json
+.claude/*.local.*
+
+# Publish output
+publish/
+
+# Secrets and signing material
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.p8
+*.cer
+*.snk
+*.keystore
+*.pem
+*.key
+*.gpg
+secrets.json
+*.mobileprovision

@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Install / uninstall LEGPortViewer from GitHub Releases (Linux, macOS).
+# Build LEGPortViewer from source on this machine and install it (Linux, macOS).
+# Requires: .NET 10 SDK (see global.json), curl, tar, and the Native AOT linker
+# (Linux: clang + zlib1g-dev; macOS: Xcode command line tools).
 #
 #   curl -fsSL https://raw.githubusercontent.com/legarza/legportviewer/main/scripts/install.sh | bash
-#   ... | bash -s -- --version v1.0.0
+#   ... | bash -s -- --ref v1.0.0       # branch or tag to build (default: main)
 #   ... | bash -s -- --uninstall
 set -euo pipefail
 
 REPO="${LEGPORTVIEWER_REPO:-legarza/legportviewer}"
-VERSION="latest"
+REF="main"
 UNINSTALL=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --version) VERSION="${2:?--version needs a value}"; shift 2 ;;
+    --ref) REF="${2:?--ref needs a value}"; shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -32,45 +34,36 @@ if [ "$UNINSTALL" = 1 ]; then
 fi
 
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64)            RID="linux-x64" ;;
-  Darwin-arm64)            RID="osx-arm64" ;;
-  Darwin-x86_64)           RID="osx-x64" ;;
+  Linux-x86_64)  RID="linux-x64" ;;
+  Darwin-arm64)  RID="osx-arm64" ;;
+  Darwin-x86_64) RID="osx-x64" ;;
   *) echo "Unsupported platform: $(uname -s) $(uname -m)" >&2; exit 1 ;;
 esac
 
-for tool in curl tar; do
-  command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
+for tool in curl tar dotnet; do
+  command -v "$tool" >/dev/null || { echo "Missing required tool: $tool (.NET 10 SDK: https://dotnet.microsoft.com/download)" >&2; exit 1; }
 done
 
-ASSET="LEGPortViewer-$RID.tar.gz"
-if [ "$VERSION" = "latest" ]; then
-  BASE="https://github.com/$REPO/releases/latest/download"
-else
-  BASE="https://github.com/$REPO/releases/download/$VERSION"
+if [ "$(uname -s)" = "Linux" ] && ! command -v clang >/dev/null; then
+  echo "Missing 'clang' (needed for Native AOT). Debian/Ubuntu: sudo apt install clang zlib1g-dev" >&2
+  exit 1
 fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "Downloading $ASSET ($VERSION)..."
-curl -fL --proto '=https' --tlsv1.2 -o "$TMP/$ASSET" "$BASE/$ASSET"
-curl -fsSL --proto '=https' --tlsv1.2 -o "$TMP/$ASSET.sha256" "$BASE/$ASSET.sha256"
+echo "Downloading source ($REPO @ $REF)..."
+curl -fsSL --proto '=https' --tlsv1.2 "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$TMP" --strip-components=1
 
-echo "Verifying checksum..."
-expected="$(awk '{print $1}' "$TMP/$ASSET.sha256")"
-if command -v sha256sum >/dev/null; then
-  actual="$(sha256sum "$TMP/$ASSET" | awk '{print $1}')"
-else
-  actual="$(shasum -a 256 "$TMP/$ASSET" | awk '{print $1}')"
-fi
-[ "$expected" = "$actual" ] || { echo "Checksum mismatch." >&2; exit 1; }
+echo "Building ($RID, Native AOT)..."
+dotnet publish "$TMP/src/LEGPortViewer.UI" -c Release -r "$RID" -o "$TMP/out" --nologo -v quiet
 
 # Stop a running instance so files can be replaced.
 pkill -x LEGPortViewer 2>/dev/null || true
 
 rm -rf "$INSTALL_DIR"
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
-tar -xzf "$TMP/$ASSET" -C "$INSTALL_DIR"
+cp -R "$TMP/out/." "$INSTALL_DIR/"
 chmod +x "$INSTALL_DIR/LEGPortViewer"
 ln -sf "$INSTALL_DIR/LEGPortViewer" "$BIN_DIR/LEGPortViewer"
 

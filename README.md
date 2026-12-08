@@ -31,20 +31,19 @@ macOS `libproc` only reports sockets of processes you can inspect, unless run as
 
 ## Install
 
-Installs the latest GitHub Release (Native AOT binary, SHA-256 verified) into your user profile; no admin rights needed.
+Builds LEGPortViewer from the GitHub source on your machine (Native AOT) and installs it into your user profile; no admin rights needed.
+Requires the .NET 10 SDK plus the AOT linker (Linux: `clang zlib1g-dev`; macOS: Xcode command line tools; Windows: VS "Desktop development with C++").
 
 ```bash
 # Linux / macOS  -> ~/.local/share/LEGPortViewer, symlink in ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/legarza/legportviewer/main/scripts/install.sh | bash
-# pin a version / uninstall:  ... | bash -s -- --version v1.0.0   |   ... | bash -s -- --uninstall
+# build a tag/branch / uninstall:  ... | bash -s -- --ref v1.0.0   |   ... | bash -s -- --uninstall
 ```
 
 ```powershell
 # Windows  -> %LOCALAPPDATA%\Programs\LEGPortViewer + Start menu shortcut
 irm https://raw.githubusercontent.com/legarza/legportviewer/main/scripts/install.ps1 | iex
 ```
-
-Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed (`linux-x64`, `osx-arm64`, `osx-x64`, `win-x64`).
 
 ## Build
 
@@ -79,7 +78,7 @@ On Linux the tray icon needs a desktop that implements StatusNotifierItem (GNOME
 ```
 src/LEGPortViewer.Core    scanners, parsers, models, monitor (no UI dependencies)
 src/LEGPortViewer.UI      Avalonia MVVM app, tray, dashboard, About window
-scripts                   install.sh / install.ps1 (install from GitHub Releases)
+scripts                   install.sh / install.ps1 (build from source and install)
 tests/LEGPortViewer.Tests xUnit tests (Linux zero-allocation scanner test, `ChunkedLineReader`, Windows table / Linux `/proc/net` / macOS libproc and lsof parsers)
 ```
 
